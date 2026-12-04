@@ -3,11 +3,6 @@ Raspberry Pi Pico USB-UART Bridge
 
 This program bridges the Raspberry Pi Pico HW UARTs to two independent USB CDC serial devices in order to behave like any other USB-to-UART Bridge controller. It has been modified from the source in order to make both UART's available on the Waveshare RP2040-Zero board since the original would cause a conflict between UART0 and the WS2812 Neo Pixel LED. This change maintains compatibility with a traditional Raspberry Pi Pico board by making the changes to the pinout as shown below.
 
-Disclaimer
-----------
-
-This software is provided without warranty, according to the MIT License, and should therefore not be used where it may endanger life, financial stakes, or cause discomfort and inconvenience to others.
-
 Raspberry Pi Pico / RP2040-Zero Pinout
 --------------------------------------
 
