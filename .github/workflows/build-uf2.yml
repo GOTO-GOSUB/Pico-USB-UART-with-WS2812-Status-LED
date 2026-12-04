@@ -34,7 +34,7 @@ jobs:
             ws2812_pin: "16"
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
 
     - name: Install toolchain
       run: |
@@ -57,10 +57,30 @@ jobs:
         git -C pico-sdk describe --tags --always || true
 
     - name: Build
+      # "bash ./build.sh" so it works even if build.sh lost its executable bit
+      # (which happens when files are uploaded through the GitHub web UI).
+      # shell: bash enables pipefail, so a failed build still fails the step.
+      shell: bash
       env:
         PICO_BOARD: ${{ matrix.board }}
         WS2812_PIN: ${{ matrix.ws2812_pin }}
-      run: ./build.sh
+      run: bash ./build.sh 2>&1 | tee build.log
+
+    - name: Show build errors
+      # Puts the error lines in the run's Annotations, which are visible
+      # on the run summary page without having to open the full log.
+      if: failure()
+      run: |
+        python3 - << 'PY'
+        import os
+        if os.path.exists("build.log"):
+            lines = open("build.log", errors="replace").read().splitlines()
+            errs = [l for l in lines if "error" in l.lower() or "fatal" in l.lower()][:30]
+            tail = lines[-12:]
+            text = "\n".join(errs + ["--- last lines ---"] + tail)[-3500:]
+            text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            print("::error title=Build output::" + text)
+        PY
 
     - name: Collect UF2
       run: |
