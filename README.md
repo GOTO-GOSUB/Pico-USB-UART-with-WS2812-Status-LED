@@ -40,6 +40,17 @@ Board override:
 - To build for Pico 2, set `PICO_BOARD`:
   - `PICO_BOARD=pico2 ./build.sh`
 
+Prebuilt UF2 files
+------------------
+
+GitHub Actions builds a UF2 for each supported board on every push. Open the
+latest run under the repository's **Actions** tab and download from
+**Artifacts**:
+- `uart_bridge-pico`: Raspberry Pi Pico (RP2040)
+- `uart_bridge-pico2`: Raspberry Pi Pico 2 (RP2350)
+- `uart_bridge-waveshare-rp2350-zero`: Waveshare RP2350-Zero, with the
+  WS2812 activity LED on GP16
+
 WS2812 RGB activity LED (e.g. Waveshare RP2350-Zero)
 ----------------------------------------------------
 
