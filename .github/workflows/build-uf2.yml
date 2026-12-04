@@ -1,0 +1,75 @@
+name: Build UF2
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+env:
+  # Leave empty to use the SDK's default branch, or set a release tag
+  # (e.g. "2.2.0") to pin the Pico SDK version when it isn't a submodule.
+  PICO_SDK_REF: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Original Raspberry Pi Pico (RP2040), plain LED on GP25
+          - name: pico
+            board: pico
+            ws2812_pin: ""
+          # Raspberry Pi Pico 2 (RP2350), plain LED on GP25
+          - name: pico2
+            board: pico2
+            ws2812_pin: ""
+          # Waveshare RP2350-Zero: RP2350 build with the WS2812 RGB LED on GP16
+          - name: waveshare-rp2350-zero
+            board: pico2
+            ws2812_pin: "16"
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install toolchain
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake build-essential python3 \
+          gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+
+    - name: Get Pico SDK
+      # Use the pinned submodule if the repo has one; otherwise clone the SDK.
+      run: |
+        git submodule update --init pico-sdk || true
+        if [ ! -f pico-sdk/pico_sdk_init.cmake ]; then
+          echo "pico-sdk submodule not available, cloning SDK"
+          rm -rf pico-sdk
+          git clone --depth 1 ${PICO_SDK_REF:+--branch "$PICO_SDK_REF"} \
+            https://github.com/raspberrypi/pico-sdk.git pico-sdk
+        fi
+        git -C pico-sdk submodule update --init lib/tinyusb
+        test -f pico-sdk/lib/tinyusb/src/tusb.h
+        git -C pico-sdk describe --tags --always || true
+
+    - name: Build
+      env:
+        PICO_BOARD: ${{ matrix.board }}
+        WS2812_PIN: ${{ matrix.ws2812_pin }}
+      run: ./build.sh
+
+    - name: Collect UF2
+      run: |
+        mkdir -p dist
+        cp build/${{ matrix.board }}/uart_bridge.uf2 dist/uart_bridge-${{ matrix.name }}.uf2
+
+    - name: Upload UF2
+      uses: actions/upload-artifact@v4
+      with:
+        name: uart_bridge-${{ matrix.name }}
+        path: dist/uart_bridge-${{ matrix.name }}.uf2
+        if-no-files-found: error
