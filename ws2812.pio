@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: MIT
+;
+; WS2812 / NeoPixel single-wire driver (800 kHz, 24 bit GRB words, MSB first).
+; Timing follows the pico-examples ws2812 program: 10 PIO cycles per bit.
+
+.program ws2812
+.side_set 1
+
+.define public T1 2
+.define public T2 5
+.define public T3 3
+
+.wrap_target
+bitloop:
+    out x, 1       side 0 [T3 - 1] ; Always drive low, then fetch next bit
+    jmp !x do_zero side 1 [T1 - 1] ; Drive high; a '0' bit branches away
+do_one:
+    jmp bitloop    side 1 [T2 - 1] ; '1' bit: stay high for longer
+do_zero:
+    nop            side 0 [T2 - 1] ; '0' bit: go low early
+.wrap
