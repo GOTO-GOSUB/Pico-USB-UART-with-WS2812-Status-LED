@@ -32,6 +32,10 @@ jobs:
           - name: waveshare-rp2350-zero
             board: pico2
             ws2812_pin: "16"
+          # Waveshare RP2040-Zero: RP2040 build with the WS2812 RGB LED on GP16
+          - name: waveshare-rp2040-zero
+            board: pico
+            ws2812_pin: "16"
 
     steps:
     - uses: actions/checkout@v5
